@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>KPI dos franqueados, novembro de 2026</title>
+<meta name="claude:search" content="Dashboard interativo de KPI de franqueados do Paraná em novembro de 2026, comparando a 1ª e a 2ª quinzena. Mostra volume, ônus, bônus, resultado líquido, taxa de PNR e pontualidade, com filtro por base, gráficos e ranking das bases que mais pioraram ou melhoraram.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#EEF2F5;--sf:#fff;--ink:#14212B;--mute:#5B6B78;--line:#D5DDE3;--good:#0E7C66;--bad:#C43B4B;--prev:#9FB0BD;--cur:#1F4E79;--hl:#E4EEF7;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F1A22;--sf:#17252F;--ink:#E8EEF2;--mute:#97A8B5;--line:#2B3C48;--good:#3FCBA8;--bad:#F27A87;--prev:#5F7585;--cur:#6FA8DC;--hl:#1F3444;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0F1A22;--sf:#17252F;--ink:#E8EEF2;--mute:#97A8B5;--line:#2B3C48;--good:#3FCBA8;--bad:#F27A87;--prev:#5F7585;--cur:#6FA8DC;--hl:#1F3444;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.45 "IBM Plex Sans",system-ui,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:26px;font-weight:600;margin:0 0 4px}h2{font-size:16px;font-weight:600;margin:0 0 12px}
+.sub{color:var(--mute);margin:0 0 20px}
+.bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:20px}
+select,input{font:inherit;color:var(--ink);background:var(--sf);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-width:220px}
+button{font:inherit;color:var(--cur);background:none;border:1px solid var(--line);border-radius:6px;padding:8px 12px;cursor:pointer}
+:focus-visible{outline:2px solid var(--cur);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:20px}
+.k{background:var(--sf);border:1px solid var(--line);border-radius:8px;padding:14px}
+.k .l{color:var(--mute);font-size:13px}.k .v{font-size:24px;font-weight:600;margin:2px 0}
+.k .d{font-size:13px}.good{color:var(--good)}.bad{color:var(--bad)}.neu{color:var(--mute)}
+.grid{display:grid;grid-template-columns:1fr 1.4fr;gap:12px;margin-bottom:20px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.p{background:var(--sf);border:1px solid var(--line);border-radius:8px;padding:16px}
+.cv{position:relative;height:300px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{cursor:pointer;color:var(--mute);font-weight:500;user-select:none}
+tbody tr{cursor:pointer}tbody tr:hover,tr.on{background:var(--hl)}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+<h1>KPI dos franqueados, novembro de 2026</h1>
+<p class="sub">1ª quinzena comparada com a 2ª quinzena, bases do Paraná.</p>
+<div class="bar">
+<select id="sel" aria-label="Escolher base"></select>
+<button id="all" type="button">Ver região toda</button>
+<span id="cnt" class="sub" style="margin:0"></span>
+</div>
+<section class="kpis" id="kpis"></section>
+<section class="grid">
+<div class="p"><h2 id="t1">Ônus, bônus e resultado (R$)</h2><div class="cv"><canvas id="c1"></canvas></div></div>
+<div class="p"><h2>Maiores variações de resultado entre as quinzenas (R$)</h2><div class="cv"><canvas id="c2"></canvas></div><p class="note">Clique em uma barra para filtrar pela base.</p></div>
+</section>
+<section class="p">
+<h2>Todas as bases</h2>
+<input id="q" type="search" placeholder="Buscar base" aria-label="Buscar base" style="margin-bottom:12px">
+<div class="tw"><table><thead id="th"></thead><tbody id="tb"></tbody></table></div>
+<p class="note">Resultado é bônus menos ônus. Taxa de PNR e pontualidade da região são médias ponderadas pelo volume. Metas: PNR até 0,02% e pontualidade a partir de 93%.</p>
+</section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const D=[[155124,"F LOD-PR",22778,28566,11402.8,12457.9,0,0,0.1932,0.126,91.77,88.56,0.439,0.21],[155126,"F MGR-PR",5,0,401.5,0,0,0,80.0,0,0,0,2800,0],[155128,"F CWB-PR",3875,0,5830.1,1000,0,0,0.9806,0,67.59,0,2.4,0],[155130,"F CWB 02-PR",13846,20584,3669.2,4916.8,2769.2,4116.8,0.065,0.0389,98.23,99.18,0.0794,0.0583],[155132,"F FDI-PR",52819,58644,26287.9,27623.8,0,0,0.1836,0.1535,85.53,81.6,0.4657,0.3973],[155146,"F CWB 04-PR",51057,53001,501,383.1,0,0,0.0059,0.0019,92.25,90.67,0.0176,0.0132],[155151,"F JDA-PR",41399,50837,17220,24873.4,0,0,0.1039,0.181,82.64,87.12,0.3623,0.535],[155158,"F MGR 02-PR",37894,42716,12304.4,13224.5,0,0,0.1082,0.0983,80.0,86.56,0.1346,0.1686],[155160,"F TLD-PR",46707,54796,24157.1,29120.2,0,0,0.2077,0.219,89.28,88.09,0.4068,0.2555],[155163,"F ARR-PR",46738,49131,10947.6,900,9347.6,9826.2,0.0342,0.0183,95.37,95.47,0.0984,0.0855],[155165,"F PRQ 02-PR",38837,46919,8767.4,10883.8,7767.4,9383.8,0.0257,0.032,96.86,96.63,0.0592,0.0512],[155166,"F FRG-PR",39668,45090,700,300,7933.6,9018,0.0176,0.0067,95.73,96.02,0.0731,0.0621],[155174,"F SAP-PR",25218,28946,7515.7,7540.0,0,0,0.0872,0.0518,88.52,89.83,0.1428,0.1244],[155176,"F UMU-PR",34650,38468,14984.2,11811.6,0,0,0.1241,0.104,81.46,92.72,0.2136,0.1638],[155178,"F CST-PR",21844,23807,100,360.2,4368.8,0,0.0046,0.0042,96.03,89.44,0.032,0.0126],[155203,"F PAL-PR",14003,15293,3400.6,312.3,2800.6,0,0.0428,0.0131,97.21,88.71,0.1357,0.1504],[155204,"F CLR-PR",13698,16128,6432.1,7971.5,0,0,0.1387,0.1736,69.18,79.94,0.5475,0.5952],[155205,"F DVZ-PR",11229,13656,3076.7,4092.3,0,0,0.0623,0.0806,88.14,79.54,0.1069,0.0879],[155208,"F ARP-PR",25168,34842,11350.4,16752.6,0,0,0.151,0.1808,94.47,93.69,0.3298,0.2698],[155210,"F CNP-PR",21741,23113,5904.3,6163.1,0,0,0.0598,0.0606,86.65,92.88,0.1748,0.1038],[155211,"F PRN-PR",9686,11306,178.9,2659.9,0,0,0.0103,0.0265,90.84,91.8,0.0206,0.0354],[155212,"F COM-PR",14520,21990,8356.7,12364.9,0,0,0.2548,0.2456,70.66,72.16,0.4752,0.3956],[155215,"F COM 02-PR",8607,9416,2085.3,2232.2,0,0,0.0232,0.0212,80.44,85.07,0.0232,0.0319],[155216,"F IRA-PR",6197,2206,4509.6,2716.9,0,0,0.3873,0.9066,62.88,57.62,0.7584,2.9918],[155217,"F FCB-PR",2558,1663,2346.1,2082.7,0,0,0.3518,0.902,34.98,29.93,0.9382,1.9242],[155219,"F CTS-PR",18394,20035,7504.7,9226.5,0,0,0.0979,0.1497,90.85,88.96,0.299,0.2296],[155220,"F CWB 06-PR",4996,7028,3045.9,5279.6,0,0,0.2802,0.4411,71.55,87.82,0.6205,0.5265],[155230,"F LOA-PR",17745,20548,5157.8,6023.9,0,0,0.0845,0.0876,88.83,91.61,0.1071,0.1703],[155231,"F IVP-PR",13531,17189,7190.2,7070.1,0,0,0.2143,0.0989,82.57,86.11,0.3917,0.2618],[155236,"F FCB 02-PR",16750,25496,6345,7837.6,0,0,0.0657,0.0824,86.68,75.28,0.2269,0.1294],[155238,"F GRB-PR",14091,15883,3427.2,5644.7,0,0,0.0284,0.0378,83.93,82.55,0.0852,0.2078],[155240,"F IBP-PR",10155,12755,2531,3264.6,2031,0,0.0492,0.047,95.62,90.22,0.0591,0.0862],[155241,"F SMS-PR",11613,15604,9496.6,9081.2,0,3120.8,0.5081,0.282,88.04,97.68,1.1969,0.7626],[155245,"F RON-PR",11649,12952,5119.6,7303.2,0,0,0.1288,0.2548,89.95,90.6,0.309,0.4092],[155246,"F CLR 02-PR",0,0,100,100,0,0,0,0,0,0,0,0],[155247,"F SDI-PR",1131,0,1059.2,100,0,0,0.6189,0,81.4,0,0.7958,0],[155248,"F UMU 02-PR",14891,22444,71.1,5488.8,0,4488.8,0,0.0446,91.55,95.68,0,0.0579],[155249,"F CWB 07-PR",13884,20053,3952.9,9444.4,0,0,0.0648,0.1596,80.54,88.15,0.1513,0.2045],[155253,"F MDA-PR",11326,18999,9496.5,14403.6,0,0,0.5209,0.4316,82.68,73.31,1.342,0.6],[155262,"F CWB 08-PR",0,0,100,0,0,0,0,0,0,0,0,0],[155263,"F PAI-PR",13768,14223,3343.3,3947.1,0,0,0.0363,0.0703,90.98,89.89,0.0581,0.1195],[155266,"F AMT-PR",11597,15199,2819.4,100,2319.4,3039.8,0.0431,0.0066,95.51,96.32,0.0604,0.0197],[155270,"F CSC 03-PR",36203,36326,11358.9,17011.1,0,0,0.1022,0.1597,88.71,90.91,0.1823,0.234],[155271,"F CMP-PR",19744,23240,5048.8,5448,0,4648,0.0557,0.0344,93.57,95.67,0.076,0.0344],[155272,"F CWB 09-PR",18835,21929,5067,6085.8,3767,4385.8,0.069,0.0775,97.46,97.46,0.1221,0.1231],[155278,"F NVS-PR",5286,6722,290.6,2805.0,0,0,0.0189,0.0893,66.37,69.9,0.0378,0.2083],[155280,"F DDS-PR",13279,16986,5483.7,7457.8,0,0,0.113,0.1295,93.5,89.71,0.3088,0.3886],[155283,"F CMB-PR",25926,30621,10798.7,13716.2,0,0,0.108,0.1339,91.06,83.83,0.2199,0.2123],[155284,"F CDI-PR",4571,6526,2218,2414.2,0,0,0.175,0.1532,90.19,82.2,0.2625,0.1532],[155289,"F CWB 10-PR",19886,28506,8365.8,15151.8,0,5701.2,0.1207,0.2315,94.61,95.92,0.352,0.3262],[155291,"F CLB-PR",16997,21431,200,100,3399.4,4286.2,0.0118,0.0047,95.76,95.5,0.0177,0.0933],[155292,"F CWB 11-PR",10372,15273,319.6,4195.3,0,0,0.0096,0.0524,78.21,73.58,0.135,0.0917],[155298,"F PNG-PR",9948,16324,3307.4,3943.5,0,0,0.0201,0.0306,88.62,88.59,0.201,0.1103],[155300,"F PRV-PR",7183,22445,0,0,1436.6,4489,0,0,95.52,98.13,0,0.0045],[155303,"F IBT-PR",24639,37219,6227.8,9564.7,4927.8,0,0.0528,0.0457,95.55,84.8,0.1055,0.0618],[155306,"F CWB 13-PR",22487,25851,10349.3,6570.2,0,5170.2,0.1512,0.0542,91.28,96.14,0.2713,0.1315],[155310,"F CWB 12-PR",16167,23114,3933.4,5422.8,3233.4,0,0.0433,0.0346,95.04,93.5,0.0495,0.1038],[155311,"F IMB-PR",3316,4829,3221.4,3081.3,0,0,0.6634,0.3313,91.87,92.26,0.9047,0.5384],[155312,"F PDT-PR",6109,9305,2221.8,2161,0,1861,0.1637,0.0322,94.58,97.86,0.1637,0.0537],[155313,"F CSC 04-PR",25698,31852,8039.6,9970.4,5139.6,0,0.1128,0.113,95.72,93.79,0.1362,0.157],[155316,"F PLM-PR",5218,5757,2662.5,1851.4,0,0,0.1916,0.1216,81.82,94.63,0.2108,0.139],[155317,"F SJS-PR",16271,25439,3754.2,500,3254.2,5087.8,0.0307,0.0197,95.65,96.06,0.0676,0.0236],[155320,"F CWB 14-PR",8270,13417,1985.5,3083.4,0,0,0.0242,0.0298,83.35,94.52,0.0726,0.0373],[155321,"F JCR-PR",5680,6326,568,1765.2,1136,1265.2,0,0.079,96.23,97.18,0.2289,0.1107],[155323,"F SJS 02-PR",13099,22101,4409.6,16198.4,0,0,0.1221,0.4117,84.77,77.52,0.1603,0.6289],[155324,"F PGZ-PR",25213,25876,6142.6,9662.8,5042.6,0,0.0436,0.0734,97.37,94.35,0.0476,0.2667],[155326,"F SJS 03-PR",7728,15728,155.9,4202.3,0,0,0.0129,0.0572,92.77,89.11,0.0129,0.1081],[155330,"F PNS-PR",8621,14420,100,0,1724.2,0,0.0116,0,96.66,94.76,0.0116,0.0347],[155331,"F LDB-PR",5992,15771,1552.1,7447.1,0,0,0.0501,0.1585,90.97,85.15,0.0501,0.279],[155333,"F UBT-PR",4767,26231,1090.5,15127.8,0,0,0.021,0.2516,90.23,71.18,0.021,0.3927],[155334,"F FDI 02-PR",19830,35645,5260.4,17344.8,0,0,0.0555,0.1739,90.09,86.83,0.0555,0.216],[155341,"F APC-PR",8429,17991,2266.7,5951.7,0,0,0.0475,0.1112,79.03,76.87,0.0475,0.1501],[155343,"F IRA 02-PR",0,5505,0,3193.2,0,0,0,0.2543,0,73.38,0,0.2725],[155346,"F LDB 02-PR",6222,25199,222.2,8919.9,0,0,0.0161,0.1468,82.49,90.43,0.0161,0.1746],[155347,"F MGR 03-PR",0,3330,0,1116.2,0,0,0,0.0601,0,34.26,0,0.0601],[155348,"F LDB 03-PR",8029,36833,232.7,11037.4,1003.6,0,0.0125,0.0923,85.02,90.88,0.0125,0.0923],[155349,"F PTO-PR",0,7342,0,156.9,0,0,0,0,0,80.83,0,0],[155351,"F CWB 15-PR",0,4289,0,1109.0,0,0,0,0.0466,0,87.94,0,0.0466],[155355,"F CWB 16-PR",0,8316,0.1,2563.2,0,0,0,0.1082,0,94.1,0,0.1082],[155357,"F PNG 02-PR",0,0,0,4.6,0,0,0,0,0,0,0,0],[155359,"F CWB 17-PR",0,2161,0,0,0,702.3,0,0,0,96.97,0,0]].map(r=>({cc:r[0],n:r[1],va:r[2],vc:r[3],oa:r[4],oc:r[5],ba:r[6],bc:r[7],pa:r[8],pc:r[9],ta:r[10],tc:r[11]}));
+D.forEach(d=>{d.ra=d.ba-d.oa;d.rc=d.bc-d.oc;d.dr=d.rc-d.ra});
+let sel=-1,sk='dr',sd=1,ch1,ch2;
+const $=i=>document.getElementById(i);
+const f=(n,x=0)=>n.toLocaleString('pt-BR',{minimumFractionDigits:x,maximumFractionDigits:x});
+const brl=n=>'R$ '+f(n);
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function agg(L){
+ const s=k=>L.reduce((a,d)=>a+d[k],0);
+ const w=(r,v,pos)=>{let n=0,m=0;L.forEach(d=>{if(!pos||d[r]>0){n+=d[r]*d[v];m+=d[v]}});return m?n/m:0};
+ return{va:s('va'),vc:s('vc'),oa:s('oa'),oc:s('oc'),ba:s('ba'),bc:s('bc'),ra:s('ra'),rc:s('rc'),
+  pa:w('pa','va'),pc:w('pc','vc'),ta:w('ta','va',1),tc:w('tc','vc',1)};
+}
+function kpis(){
+ const A=agg(sel<0?D:[D[sel]]);
+ const K=[['Volume (pacotes)',A.va,A.vc,0,0,0],['Ônus',A.oa,A.oc,0,-1,1],['Bônus',A.ba,A.bc,0,1,1],
+  ['Resultado',A.ra,A.rc,0,1,1],['Taxa de PNR (%)',A.pa,A.pc,3,-1,0],['Pontualidade (%)',A.ta,A.tc,1,1,0]];
+ $('kpis').innerHTML=K.map(([l,a,c,x,dir,m])=>{
+  const dl=c-a,cl=dir===0||Math.abs(dl)<1e-9?'neu':(dl*dir>0?'good':'bad');
+  const fmt=v=>m?brl(v):f(v,x);
+  return `<div class="k"><div class="l">${l}</div><div class="v">${fmt(c)}</div><div class="d ${cl}">${dl>0?'▲':dl<0?'▼':'='} ${fmt(Math.abs(dl))}</div><div class="l">1ª quinzena: ${fmt(a)}</div></div>`}).join('');
+ $('t1').textContent='Ônus, bônus e resultado (R$)'+(sel<0?', região':', '+D[sel].n);
+ const dat=[[A.oa,A.ba,A.ra],[A.oc,A.bc,A.rc]];
+ if(ch1){ch1.data.datasets.forEach((s,i)=>s.data=dat[i]);ch1.update();}
+}
+function mk(){
+ Chart.defaults.color=css('--mute');Chart.defaults.font.family='"IBM Plex Sans",system-ui,sans-serif';
+ const g={color:css('--line')};
+ const A=agg(sel<0?D:[D[sel]]);
+ ch1&&ch1.destroy();ch2&&ch2.destroy();
+ ch1=new Chart($('c1'),{type:'bar',data:{labels:['Ônus','Bônus','Resultado'],datasets:[
+  {label:'1ª quinzena',data:[A.oa,A.ba,A.ra],backgroundColor:css('--prev')},
+  {label:'2ª quinzena',data:[A.oc,A.bc,A.rc],backgroundColor:css('--cur')}]},
+  options:{maintainAspectRatio:false,scales:{y:{grid:g,ticks:{callback:v=>f(v)}},x:{grid:{display:false}}},plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+': '+brl(c.parsed.y)}}}}});
+ const s=[...D].sort((a,b)=>a.dr-b.dr),r=[...s.slice(0,8),...s.slice(-8)];
+ ch2=new Chart($('c2'),{type:'bar',data:{labels:r.map(d=>d.n),datasets:[{data:r.map(d=>d.dr),backgroundColor:r.map(d=>d.dr<0?css('--bad'):css('--good'))}]},
+  options:{indexAxis:'y',maintainAspectRatio:false,onClick:(e,a)=>{if(a.length)pick(D.indexOf(r[a[0].index]))},
+  scales:{x:{grid:g,ticks:{callback:v=>f(v)}},y:{grid:{display:false}}},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'Variação: '+brl(c.parsed.x)}}}}});
+}
+const COLS=[['n','Base',0],['vc','Volume',0],['oc','Ônus',1],['bc','Bônus',1],['rc','Resultado',1],['dr','Variação',1],['pc','PNR %',3],['tc','Pontual. %',1]];
+function tbl(){
+ $('th').innerHTML='<tr>'+COLS.map(c=>`<th data-k="${c[0]}">${c[1]}${sk===c[0]?(sd>0?' ▲':' ▼'):''}</th>`).join('')+'</tr>';
+ const q=$('q').value.toLowerCase();
+ const L=D.map((d,i)=>[d,i]).filter(([d])=>d.n.toLowerCase().includes(q));
+ L.sort((a,b)=>sk==='n'?sd*a[0].n.localeCompare(b[0].n):sd*(a[0][sk]-b[0][sk]));
+ $('tb').innerHTML=L.map(([d,i])=>`<tr data-i="${i}" class="${i===sel?'on':''}"><td>${d.n}</td><td>${f(d.vc)}</td><td>${brl(d.oc)}</td><td>${brl(d.bc)}</td><td>${brl(d.rc)}</td><td class="${d.dr<0?'bad':d.dr>0?'good':'neu'}">${brl(d.dr)}</td><td>${f(d.pc,3)}</td><td>${d.tc?f(d.tc,1):'-'}</td></tr>`).join('');
+}
+function pick(i){sel=i;$('sel').value=i;kpis();tbl();}
+$('sel').innerHTML='<option value="-1">Região toda</option>'+D.map((d,i)=>`<option value="${i}">${d.n}</option>`).join('');
+$('sel').onchange=e=>pick(+e.target.value);
+$('all').onclick=()=>pick(-1);
+$('q').oninput=tbl;
+$('th').onclick=e=>{const k=e.target.dataset.k;if(!k)return;sd=sk===k?-sd:(k==='n'?1:-1);sk=k;tbl();};
+$('tb').onclick=e=>{const t=e.target.closest('tr');if(t)pick(+t.dataset.i);};
+const w=D.filter(d=>d.dr<-1).length,m=D.filter(d=>d.dr>1).length;
+$('cnt').textContent=`Das ${D.length} bases com movimento: ${w} pioraram o resultado e ${m} melhoraram.`;
+mk();kpis();tbl();
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{mk();kpis();});
+</script>
+</body>
+</html>
